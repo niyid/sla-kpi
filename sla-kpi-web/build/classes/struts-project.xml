@@ -1,0 +1,146 @@
+<!DOCTYPE struts PUBLIC
+    "-//Apache Software Foundation//DTD Struts Configuration 2.0//EN"
+    "http://struts.apache.org/dtds/struts-2.0.dtd">
+<struts>	
+    	
+	<package name="download" namespace="/download" extends="default">
+	    					    					
+		<action name="incidentPhoto" class="incidentPhotoAction">
+			<result name="success" type="stream">
+				<param name="contentType">contentType</param> 
+				<param name="inputName">inputStream</param> 
+				<param name="contentDisposition">contentDisposition</param> 
+				<param name="bufferSize">1024</param>
+			</result> 
+		</action>	
+		
+		<action name="imageDisplay" class="imageDisplayAction">
+			<result name="success" type="stream">
+				<param name="contentType">contentType</param> 
+				<param name="inputName">inputStream</param> 
+				<param name="contentDisposition">contentDisposition</param> 
+				<param name="bufferSize">1024</param>
+			</result> 
+		</action>	
+		
+	</package>	
+		
+	<package name="measurer/ajax" namespace="/measurer/ajax" extends="default">	    	    	    
+    
+	    <action name="searchFilter" class="searchAction">
+			<result name="input">/WEB-INF/jsp/measurer/ajax/searchFilter.jsp</result>
+			<result name="success">/WEB-INF/jsp/measurer/ajax/searchFilter.jsp</result>
+			<result name="error">/WEB-INF/jsp/measurer/ajax/searchFilter.jsp</result>
+			<result name="list">/WEB-INF/jsp/measurer/ajax/searchResult.jsp</result>
+	    </action>	 
+	    	    
+	    <action name="measurementRecord" class="measurementAction">
+			<result name="input">/WEB-INF/jsp/measurer/ajax/measurementRecord.jsp</result>
+			<result name="success">/WEB-INF/jsp/measurer/ajax/measurementRecord.jsp</result>
+			<result name="error">/WEB-INF/jsp/measurer/ajax/measurementRecord.jsp</result>
+			<result name="list">/WEB-INF/jsp/measurer/ajax/measurementList.jsp</result>
+	    </action>	    
+	    <action name="measurementList" class="measurementAction" method="list">
+			<result name="input">/WEB-INF/jsp/measurer/ajax/measurementList.jsp</result>
+			<result name="success">/WEB-INF/jsp/measurer/ajax/measurementList.jsp</result>
+			<result name="error">/WEB-INF/jsp/measurer/ajax/measurementList.jsp</result>
+	    </action>
+	      
+	    <action name="measurementDetails" class="measurementAction" method="select">
+			<result name="input">/WEB-INF/jsp/measurer/ajax/measurementDetails.jsp</result>
+			<result name="success">/WEB-INF/jsp/measurer/ajax/measurementDetails.jsp</result>
+			<result name="error">/WEB-INF/jsp/measurer/ajax/measurementDetails.jsp</result>
+	    </action>
+	    	    	    
+	    <action name="siteRecord" class="siteAction">
+			<result name="input">/WEB-INF/jsp/measurer/ajax/siteRecord.jsp</result>
+			<result name="success">/WEB-INF/jsp/measurer/ajax/siteRecord.jsp</result>
+			<result name="error">/WEB-INF/jsp/measurer/ajax/siteRecord.jsp</result>
+			<result name="list">/WEB-INF/jsp/measurer/ajax/siteList.jsp</result>
+	    </action>	    
+	    <action name="siteList" class="siteAction" method="list">
+			<result name="input">/WEB-INF/jsp/measurer/ajax/siteList.jsp</result>
+			<result name="success">/WEB-INF/jsp/measurer/ajax/siteList.jsp</result>
+			<result name="error">/WEB-INF/jsp/measurer/ajax/siteList.jsp</result>
+	    </action>
+    
+	    <action name="siteDetails" class="siteAction" method="select">
+			<result name="input">/WEB-INF/jsp/ajax/siteDetails.jsp</result>
+			<result name="success">/WEB-INF/jsp/ajax/siteDetails.jsp</result>
+			<result name="error">/WEB-INF/jsp/ajax/siteDetails.jsp</result>
+	    </action>	 
+	    	    	    
+	    <action name="clientRecord" class="clientAction">
+			<result name="input">/WEB-INF/jsp/measurer/ajax/clientRecord.jsp</result>
+			<result name="success">/WEB-INF/jsp/measurer/ajax/clientRecord.jsp</result>
+			<result name="error">/WEB-INF/jsp/measurer/ajax/clientRecord.jsp</result>
+			<result name="list">/WEB-INF/jsp/measurer/ajax/clientList.jsp</result>
+	    </action>	    
+	    <action name="clientList" class="clientAction" method="list">
+			<result name="input">/WEB-INF/jsp/measurer/ajax/clientList.jsp</result>
+			<result name="success">/WEB-INF/jsp/measurer/ajax/clientList.jsp</result>
+			<result name="error">/WEB-INF/jsp/measurer/ajax/clientList.jsp</result>
+	    </action>
+	    	    
+	    <action name="addressRecord" class="addressAction">
+			<result name="input">/WEB-INF/jsp/measurer/ajax/addressRecord.jsp</result>
+			<result name="success">/WEB-INF/jsp/measurer/ajax/addressRecord.jsp</result>
+			<result name="error">/WEB-INF/jsp/measurer/ajax/addressRecord.jsp</result>
+			<result name="list">/WEB-INF/jsp/measurer/ajax/addressList.jsp</result>
+	    </action>	    
+	    <action name="addressList" class="addressAction" method="list">
+			<result name="input">/WEB-INF/jsp/measurer/ajax/addressList.jsp</result>
+			<result name="success">/WEB-INF/jsp/measurer/ajax/addressList.jsp</result>
+			<result name="error">/WEB-INF/jsp/measurer/ajax/addressList.jsp</result>
+	    </action>
+	    	    
+	    <action name="siteLocationRecord" class="siteLocationAction">
+			<result name="input">/WEB-INF/jsp/measurer/ajax/siteLocationRecord.jsp</result>
+			<result name="success">/WEB-INF/jsp/measurer/ajax/siteLocationRecord.jsp</result>
+			<result name="error">/WEB-INF/jsp/measurer/ajax/siteLocationRecord.jsp</result>
+			<result name="list">/WEB-INF/jsp/measurer/ajax/siteLocationList.jsp</result>
+	    </action>	    
+	    <action name="siteLocationList" class="siteLocationAction" method="list">
+			<result name="input">/WEB-INF/jsp/measurer/ajax/siteLocationList.jsp</result>
+			<result name="success">/WEB-INF/jsp/measurer/ajax/siteLocationList.jsp</result>
+			<result name="error">/WEB-INF/jsp/measurer/ajax/siteLocationList.jsp</result>
+	    </action>
+	    <action name="siteLocationDetails" class="siteLocationAction" method="select">
+			<result name="input">/WEB-INF/jsp/measurer/ajax/siteLocationDetails.jsp</result>
+			<result name="success">/WEB-INF/jsp/measurer/ajax/siteLocationDetails.jsp</result>
+			<result name="error">/WEB-INF/jsp/measurer/ajax/siteLocationDetails.jsp</result>
+			<result name="list">/WEB-INF/jsp/measurer/ajax/siteLocationList.jsp</result>
+	    </action>	    
+	    
+	    <action name="searchLocationList" class="siteLocationAction" method="searchList">
+			<result name="input">/WEB-INF/jsp/measurer/ajax/searchLocationList.jsp</result>
+			<result name="success">/WEB-INF/jsp/measurer/ajax/searchLocationList.jsp</result>
+			<result name="error">/WEB-INF/jsp/measurer/ajax/searchLocationList.jsp</result>
+	    </action>
+		    	    
+	    <action name="incidentRecord" class="incidentAction">
+			<result name="input">/WEB-INF/jsp/measurer/ajax/incidentRecord.jsp</result>
+			<result name="success">/WEB-INF/jsp/measurer/ajax/incidentRecord.jsp</result>
+			<result name="error">/WEB-INF/jsp/measurer/ajax/incidentRecord.jsp</result>
+			<result name="list">/WEB-INF/jsp/measurer/ajax/incidentList.jsp</result>
+	    </action>	    
+	    <action name="incidentList" class="incidentAction" method="list">
+			<result name="input">/WEB-INF/jsp/measurer/ajax/incidentList.jsp</result>
+			<result name="success">/WEB-INF/jsp/measurer/ajax/incidentList.jsp</result>
+			<result name="error">/WEB-INF/jsp/measurer/ajax/incidentList.jsp</result>
+	    </action>
+	      
+	    <action name="incidentDetails" class="incidentAction" method="select">
+			<result name="input">/WEB-INF/jsp/measurer/ajax/incidentDetails.jsp</result>
+			<result name="success">/WEB-INF/jsp/measurer/ajax/incidentDetails.jsp</result>
+			<result name="error">/WEB-INF/jsp/measurer/ajax/incidentDetails.jsp</result>
+	    </action>
+		    	    
+	    <action name="commentRecord" class="commentAction">
+			<result name="input">/WEB-INF/jsp/measurer/ajax/commentRecord.jsp</result>
+			<result name="success">/WEB-INF/jsp/measurer/ajax/commentRecord.jsp</result>
+			<result name="error">/WEB-INF/jsp/measurer/ajax/commentRecord.jsp</result>
+			<result name="list">/WEB-INF/jsp/measurer/ajax/commentRecord.jsp</result>
+	    </action>	        	    	    	    	    
+    </package>
+</struts>

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<beans xmlns="http://www.springframework.org/schema/beans" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:aop="http://www.springframework.org/schema/aop" xmlns:tx="http://www.springframework.org/schema/tx"
+	xmlns:util="http://www.springframework.org/schema/util"
+	xsi:schemaLocation="
+    http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd
+    http://www.springframework.org/schema/tx http://www.springframework.org/schema/tx/spring-tx.xsd
+    http://www.springframework.org/schema/aop http://www.springframework.org/schema/aop/spring-aop.xsd
+    http://www.springframework.org/schema/util http://www.springframework.org/schema/util/spring-util.xsd">
+
+	<bean id="measurerAction" class="com.vasworks.kpi.struts.MeasurerAction">
+		<property name="measurerService" ref="measurerService" />
+	</bean>
+					
+	<bean id="loginRedirectAction" scope="prototype" class="com.vasworks.kpi.struts.DashboardAction" parent="measurerAction" />
+	
+	<bean id="searchAction" scope="prototype" class="com.vasworks.kpi.struts.measurer.SearchAction" parent="measurerAction" />
+
+	<bean id="measurementAction" scope="prototype" class="com.vasworks.kpi.struts.measurer.MeasurementAction" parent="measurerAction" />
+	
+	<bean id="siteAction" scope="prototype" class="com.vasworks.kpi.struts.measurer.SiteAction" parent="measurerAction" />
+	
+	<bean id="siteLocationAction" scope="prototype" class="com.vasworks.kpi.struts.measurer.SiteLocationAction" parent="measurerAction" />
+		
+	<bean id="clientAction" scope="prototype" class="com.vasworks.kpi.struts.measurer.ClientAction" parent="measurerAction" />
+		
+	<bean id="addressAction" scope="prototype" class="com.vasworks.kpi.struts.measurer.AddressAction" parent="measurerAction" />
+		
+	<bean id="incidentAction" scope="prototype" class="com.vasworks.kpi.struts.measurer.IncidentAction" parent="measurerAction" />
+		
+	<bean id="commentAction" scope="prototype" class="com.vasworks.kpi.struts.measurer.CommentAction" parent="measurerAction" />
+				
+	<bean id="incidentPhotoAction" scope="prototype" class="com.vasworks.kpi.struts.measurer.IncidentPhotoAction" parent="measurerAction" />
+	
+	<bean id="imageDisplayAction" scope="prototype" class="com.vasworks.kpi.struts.measurer.ImageDisplayAction" parent="measurerAction" />
+</beans>
