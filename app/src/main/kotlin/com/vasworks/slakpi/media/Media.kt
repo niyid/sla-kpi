@@ -10,6 +10,7 @@ import android.net.Uri
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.exifinterface.media.ExifInterface
+import android.location.Location
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 import com.google.android.gms.tasks.CancellationTokenSource
@@ -79,14 +80,14 @@ class LocationProvider @Inject constructor(@ApplicationContext private val ctx: 
         if (!hasPermission()) return null
         val client = LocationServices.getFusedLocationProviderClient(ctx)
         val fresh = withTimeoutOrNull(timeoutMs) {
-            suspendCancellableCoroutine { cont ->
+            suspendCancellableCoroutine<Location?> { cont ->
                 val cts = CancellationTokenSource()
                 cont.invokeOnCancellation { cts.cancel() }
                 client.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, cts.token)
                     .addOnSuccessListener { cont.resume(it) }.addOnFailureListener { cont.resume(null) }
             }
         }
-        val loc = fresh ?: suspendCancellableCoroutine { cont ->
+        val loc = fresh ?: suspendCancellableCoroutine<Location?> { cont ->
             client.lastLocation.addOnSuccessListener { cont.resume(it) }.addOnFailureListener { cont.resume(null) }
         }
         return loc?.let { GeoFix(it.latitude, it.longitude, if (it.hasAccuracy()) it.accuracy else null) }

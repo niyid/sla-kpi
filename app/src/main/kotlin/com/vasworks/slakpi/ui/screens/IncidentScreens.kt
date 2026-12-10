@@ -27,6 +27,7 @@ import com.vasworks.slakpi.data.repo.FieldRepository
 import com.vasworks.slakpi.data.repo.IncidentDraft
 import com.vasworks.slakpi.media.LocationProvider
 import com.vasworks.slakpi.ui.Fmt
+import androidx.compose.ui.graphics.Color
 import com.vasworks.slakpi.ui.components.*
 import com.vasworks.slakpi.ui.theme.*
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -37,7 +38,6 @@ import java.time.Instant
 import javax.inject.Inject
 
 private fun sevColor(s: String) = when (s) { "CRITICAL" -> Red; "HIGH" -> Color(0xFFEF6C00); "MEDIUM" -> Amber; else -> Grey }
-private typealias Color = androidx.compose.ui.graphics.Color
 
 private fun slaTag(i: IncidentEntity, now: Instant): Pair<String, Color>? {
     if (i.status == "CLOSED") return null

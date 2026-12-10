@@ -74,7 +74,7 @@ fun SlaScreen(onBack: () -> Unit, vm: SlaViewModel = hiltViewModel()) {
         LazyColumn(Modifier.padding(pad).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (slas.isEmpty()) item { EmptyState(Icons.Default.Description, "No SLA on file for this site") }
             items(slas, key = { it.id }) { s ->
-                Card(Modifier.fillMaxWidth(), onClick = { vm.selected.value = s.id },
+                Card(onClick = { vm.selected.value = s.id }, modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(containerColor = if (s.id == selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant)) {
                     Column(Modifier.padding(14.dp)) {
                         Text(s.documentName, style = MaterialTheme.typography.titleSmall)
