@@ -1,0 +1,308 @@
+openapi: 3.0.3
+info:
+  title: SLA-KPI API
+  version: 1.0.0
+  description: |
+    REST API that replaces the legacy Struts/JSP interface. Designed for offline-first mobile clients:
+    * Measurements, incidents and comments are created with **client-generated UUIDs**; re-sending the same id
+      is safe (`409` = already stored → treat as success).
+    * `GET /sync/changes` is an incremental, at-least-once pull keyed by a server cursor.
+    * Photos/signatures are never publicly addressable: `GET /attachments/{id}` requires a bearer token.
+    Timestamps are epoch milliseconds (UTC). Weekdays are ISO (1=Mon … 7=Sun).
+servers:
+  - url: https://{host}/api/v1
+    variables: { host: { default: localhost:8080 } }
+security:
+  - bearer: []
+tags:
+  - { name: auth }
+  - { name: sync }
+  - { name: field }
+  - { name: catalog }
+paths:
+  /auth/login:
+    post:
+      tags: [auth]
+      security: []
+      summary: Exchange credentials for tokens
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/LoginRequest' } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/TokenResponse' } } } }
+        '401': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /auth/refresh:
+    post:
+      tags: [auth]
+      security: []
+      summary: Rotate the refresh token. Each refresh token is single-use.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/RefreshRequest' } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/TokenResponse' } } } }
+        '401': { $ref: '#/components/responses/Error' }
+  /auth/logout:
+    post:
+      tags: [auth]
+      summary: Revoke the caller's refresh tokens
+      responses: { '204': { description: Revoked } }
+  /sync/changes:
+    get:
+      tags: [sync]
+      summary: Incremental pull of everything the caller may see
+      parameters:
+        - { name: since, in: query, required: false, schema: { type: integer, format: int64, default: 0 } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/SyncPayload' } } } }
+        '401': { $ref: '#/components/responses/Error' }
+  /measurements:
+    post:
+      tags: [field]
+      summary: Record a measurement (idempotent on `id`)
+      description: Requires MEASURE permission. Status is recomputed server-side from the KPI definition.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/MeasurementCreate' } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Measurement' } } } }
+        '409': { description: Already stored, content: { application/json: { schema: { $ref: '#/components/schemas/Measurement' } } } }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /measurements/{id}/void:
+    post:
+      tags: [field]
+      summary: Void a measurement (measurements are never deleted – audit integrity)
+      description: Requires VOID_MEASUREMENT permission. A reason is mandatory.
+      parameters: [ { $ref: '#/components/parameters/Uuid' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/VoidRequest' } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Measurement' } } } }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /measurements/{id}/comments:
+    post:
+      tags: [field]
+      summary: Add a supervisor comment (idempotent on `id`)
+      parameters: [ { $ref: '#/components/parameters/Uuid' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/CommentCreate' } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Comment' } } } }
+        '409': { description: Already stored, content: { application/json: { schema: { $ref: '#/components/schemas/Comment' } } } }
+        '403': { $ref: '#/components/responses/Error' }
+  /incidents:
+    post:
+      tags: [field]
+      summary: Report an incident (idempotent on `id`)
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/IncidentCreate' } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Incident' } } } }
+        '409': { description: Already stored, content: { application/json: { schema: { $ref: '#/components/schemas/Incident' } } } }
+  /incidents/{id}/status:
+    post:
+      tags: [field]
+      summary: Move an incident through OPEN → ACKNOWLEDGED → RESOLVED → CLOSED
+      description: Requires RESOLVE_INCIDENT permission. Illegal transitions return 422.
+      parameters: [ { $ref: '#/components/parameters/Uuid' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/IncidentStatusChange' } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Incident' } } } }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /attachments/{id}:
+    get:
+      tags: [field]
+      summary: Download a photo or signature (authenticated; scoped to the caller's clients)
+      parameters: [ { name: id, in: path, required: true, schema: { type: integer, format: int64 } } ]
+      responses:
+        '200': { description: Image bytes, content: { image/jpeg: { schema: { type: string, format: binary } }, image/png: { schema: { type: string, format: binary } } } }
+        '404': { $ref: '#/components/responses/Error' }
+  /catalog/{kind}:
+    post:
+      tags: [catalog]
+      summary: Create or update a catalog record (id = 0 creates)
+      description: |
+        `kind` ∈ clients | sites | locations | specs | kpis | slas | csfs | categories. Requires MANAGE_CATALOG
+        (MANAGE_SLA for slas). Deactivate with `active=false`; catalog rows are never hard-deleted.
+        The body is the matching DTO from `components/schemas`.
+      parameters: [ { name: kind, in: path, required: true, schema: { type: string, enum: [clients, sites, locations, specs, kpis, slas, csfs, categories] } } ]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: true } } } }
+      responses:
+        '200': { description: Saved record, content: { application/json: { schema: { type: object, additionalProperties: true } } } }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /slas/{id}/revisions:
+    post:
+      tags: [catalog]
+      summary: Append a revision-history entry to an SLA document
+      parameters: [ { name: id, in: path, required: true, schema: { type: integer, format: int64 } } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/SlaHistory' } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/SlaHistory' } } } }
+        '403': { $ref: '#/components/responses/Error' }
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer, bearerFormat: JWT }
+  parameters:
+    Uuid: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+  responses:
+    Error: { description: Error, content: { application/json: { schema: { $ref: '#/components/schemas/ApiError' } } } }
+  schemas:
+    ApiError:
+      type: object
+      required: [code, message]
+      properties:
+        code: { type: string, example: VALIDATION_FAILED }
+        message: { type: string }
+        fields: { type: object, additionalProperties: { type: string } }
+    LoginRequest:
+      type: object
+      required: [username, password]
+      properties: { username: { type: string }, password: { type: string, format: password }, deviceId: { type: string, nullable: true } }
+    RefreshRequest:
+      type: object
+      required: [refreshToken]
+      properties: { refreshToken: { type: string } }
+    User:
+      type: object
+      required: [id, username, fullName, role]
+      properties:
+        id: { type: integer, format: int64 }
+        username: { type: string }
+        fullName: { type: string }
+        role: { type: string, enum: [ADMIN, SUPERVISOR, OPERATOR, MEMBER] }
+        clientId: { type: integer, format: int64, nullable: true, description: Set for MEMBER users – restricts visibility to one client. }
+    TokenResponse:
+      type: object
+      required: [accessToken, refreshToken, expiresInSec, user]
+      properties:
+        accessToken: { type: string }
+        refreshToken: { type: string }
+        expiresInSec: { type: integer, format: int64 }
+        user: { $ref: '#/components/schemas/User' }
+    Measurement:
+      type: object
+      required: [id, kpiId, locationCode, value, status, notes, measuredAt]
+      properties:
+        id: { type: string, format: uuid }
+        kpiId: { type: integer, format: int64 }
+        locationCode: { type: string }
+        value: { type: number, format: double }
+        targetOnDay: { type: number, format: double, nullable: true }
+        status: { type: string, enum: [PASS, WARN, FAIL] }
+        notes: { type: string }
+        externalMeasurerName: { type: string, nullable: true }
+        measuredAt: { type: integer, format: int64 }
+        measurerId: { type: integer, format: int64, nullable: true }
+        measurerName: { type: string, nullable: true }
+        lat: { type: number, nullable: true }
+        lon: { type: number, nullable: true }
+        accuracyM: { type: number, nullable: true }
+        onSite: { type: boolean, nullable: true }
+        outsideWindow: { type: boolean }
+        photoId: { type: integer, format: int64, nullable: true }
+        signatureId: { type: integer, format: int64, nullable: true }
+        voided: { type: boolean }
+        voidReason: { type: string, nullable: true }
+        updatedAt: { type: integer, format: int64 }
+    MeasurementCreate:
+      type: object
+      required: [id, kpiId, locationCode, value, notes, measuredAt]
+      properties:
+        id: { type: string, format: uuid }
+        kpiId: { type: integer, format: int64 }
+        locationCode: { type: string }
+        value: { type: number, format: double }
+        notes: { type: string, minLength: 1, maxLength: 4000 }
+        externalMeasurerName: { type: string, nullable: true, maxLength: 120 }
+        measuredAt: { type: integer, format: int64 }
+        lat: { type: number, nullable: true }
+        lon: { type: number, nullable: true }
+        accuracyM: { type: number, nullable: true }
+        onSite: { type: boolean, nullable: true }
+        photoBase64: { type: string, nullable: true, description: 'JPEG, at most 1 MB decoded' }
+        signatureBase64: { type: string, nullable: true, description: 'PNG, at most 256 KB decoded' }
+    VoidRequest:
+      type: object
+      required: [reason]
+      properties: { reason: { type: string, minLength: 3, maxLength: 500 } }
+    Comment:
+      type: object
+      required: [id, measurementId, text, notedAt]
+      properties:
+        id: { type: string, format: uuid }
+        measurementId: { type: string, format: uuid }
+        text: { type: string }
+        authorId: { type: integer, format: int64, nullable: true }
+        authorName: { type: string, nullable: true }
+        notedAt: { type: integer, format: int64 }
+        updatedAt: { type: integer, format: int64 }
+    CommentCreate:
+      type: object
+      required: [id, text, notedAt]
+      properties: { id: { type: string, format: uuid }, text: { type: string, minLength: 1, maxLength: 4000 }, notedAt: { type: integer, format: int64 } }
+    Incident:
+      type: object
+      required: [id, locationCode, title, comments, severity, status, reportedAt]
+      properties:
+        id: { type: string, format: uuid }
+        locationCode: { type: string }
+        title: { type: string }
+        comments: { type: string }
+        severity: { type: string, enum: [LOW, MEDIUM, HIGH, CRITICAL] }
+        status: { type: string, enum: [OPEN, ACKNOWLEDGED, RESOLVED, CLOSED] }
+        reportedAt: { type: integer, format: int64 }
+        reporterId: { type: integer, format: int64, nullable: true }
+        reporterName: { type: string, nullable: true }
+        acknowledgedAt: { type: integer, format: int64, nullable: true }
+        resolvedAt: { type: integer, format: int64, nullable: true }
+        resolutionNote: { type: string, nullable: true }
+        lat: { type: number, nullable: true }
+        lon: { type: number, nullable: true }
+        photoId: { type: integer, format: int64, nullable: true }
+        updatedAt: { type: integer, format: int64 }
+    IncidentCreate:
+      type: object
+      required: [id, locationCode, title, comments, severity, reportedAt]
+      properties:
+        id: { type: string, format: uuid }
+        locationCode: { type: string }
+        title: { type: string, minLength: 3, maxLength: 140 }
+        comments: { type: string, maxLength: 8000 }
+        severity: { type: string, enum: [LOW, MEDIUM, HIGH, CRITICAL] }
+        reportedAt: { type: integer, format: int64 }
+        lat: { type: number, nullable: true }
+        lon: { type: number, nullable: true }
+        photoBase64: { type: string, nullable: true }
+    IncidentStatusChange:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [OPEN, ACKNOWLEDGED, RESOLVED, CLOSED] }
+        note: { type: string, nullable: true, maxLength: 2000 }
+        changedAt: { type: integer, format: int64, nullable: true }
+    SlaHistory:
+      type: object
+      required: [slaId, comment]
+      properties:
+        id: { type: integer, format: int64 }
+        slaId: { type: integer, format: int64 }
+        entryDate: { type: integer, format: int64 }
+        comment: { type: string }
+        categoryName: { type: string, nullable: true }
+        authorName: { type: string, nullable: true }
+    SyncPayload:
+      type: object
+      required: [cursor, full]
+      description: Arrays hold the DTOs defined in the shared Kotlin contract (`contract/Dtos.kt`) – clients, sites, locations, categories, csfs, slas, slaHistory, specs, kpis, measurements, incidents, comments.
+      properties:
+        cursor: { type: integer, format: int64 }
+        full: { type: boolean }
+        hasMore: { type: boolean, description: 'More changes are waiting – call again with this cursor.' }
+        clients: { type: array, items: { type: object, additionalProperties: true } }
+        sites: { type: array, items: { type: object, additionalProperties: true } }
+        locations: { type: array, items: { type: object, additionalProperties: true } }
+        categories: { type: array, items: { type: object, additionalProperties: true } }
+        csfs: { type: array, items: { type: object, additionalProperties: true } }
+        slas: { type: array, items: { type: object, additionalProperties: true } }
+        slaHistory: { type: array, items: { $ref: '#/components/schemas/SlaHistory' } }
+        specs: { type: array, items: { type: object, additionalProperties: true } }
+        kpis: { type: array, items: { type: object, additionalProperties: true } }
+        measurements: { type: array, items: { $ref: '#/components/schemas/Measurement' } }
+        incidents: { type: array, items: { $ref: '#/components/schemas/Incident' } }
+        comments: { type: array, items: { $ref: '#/components/schemas/Comment' } }

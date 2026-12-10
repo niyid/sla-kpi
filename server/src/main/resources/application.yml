@@ -1,0 +1,27 @@
+server:
+  port: 8080
+  forward-headers-strategy: framework        # honour X-Forwarded-* from the TLS-terminating proxy
+  tomcat:
+    max-swallow-size: 4MB
+spring:
+  datasource:
+    url: ${SLAKPI_DB_URL:jdbc:postgresql://localhost:5432/slakpi}
+    username: ${SLAKPI_DB_USER:slakpi}
+    password: ${SLAKPI_DB_PASSWORD}           # no default: never ship a credential in source control
+  flyway:
+    enabled: true
+  servlet:
+    multipart.max-file-size: 2MB
+  jackson:
+    default-property-inclusion: non_null
+    deserialization:
+      fail-on-unknown-properties: false
+management:
+  endpoints.web.exposure.include: health
+slakpi:
+  jwt-secret: ${SLAKPI_JWT_SECRET}            # >= 32 bytes, required; app refuses to start without it
+  access-ttl-sec: 900
+  refresh-ttl-days: 30
+  zone: ${SLAKPI_ZONE:Africa/Lagos}
+  max-failed-logins: 5
+  lockout-minutes: 15

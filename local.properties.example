@@ -1,0 +1,5 @@
+# Copy to local.properties (git-ignored). Android Studio also writes sdk.dir here.
+# Optional: enables Google Maps in the app. Without it, map views are hidden and everything else works.
+MAPS_API_KEY=
+# Optional: default server address pre-filled on the sign-in screen for release builds.
+DEFAULT_SERVER_URL=https://kpi.example.com/
