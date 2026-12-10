@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -77,7 +78,7 @@ fun MoreScreen(nav: (String) -> Unit, vm: AppViewModel = hiltViewModel()) {
             if (role?.can(Permission.MANAGE_CATALOG) == true) MenuItem(Icons.Default.AdminPanelSettings, "Administration", "Clients, sites, locations, KPIs, SLAs") { nav(Routes.ADMIN) }
             MenuItem(Icons.Default.Settings, "Settings", null) { nav(Routes.SETTINGS) }
             HorizontalDivider()
-            MenuItem(Icons.Default.Logout, "Sign out", null) { scope.launch { val n = vm.logout(false); if (n > 0) blocked = n } }
+            MenuItem(Icons.AutoMirrored.Filled.Logout, "Sign out", null) { scope.launch { val n = vm.logout(false); if (n > 0) blocked = n } }
         }
     }
 }
@@ -177,7 +178,7 @@ fun ReportsScreen(onBack: () -> Unit, vm: ReportsViewModel = hiltViewModel()) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf(7, 30, 90, 365).forEach { n -> FilterChip(days == n, { days = n }, { Text("$n d") }) } }
             ExposedDropdownMenuBox(open, { open = it }) {
                 OutlinedTextField(sites.firstOrNull { it.id == siteId }?.siteName ?: "All sites", {}, readOnly = true, label = { Text("Site") },
-                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(open) }, modifier = Modifier.menuAnchor().fillMaxWidth())
+                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(open) }, modifier = Modifier.menuAnchor(MenuAnchorType.PrimaryNotEditable).fillMaxWidth())
                 ExposedDropdownMenu(open, { open = false }) {
                     DropdownMenuItem({ Text("All sites") }, { siteId = null; open = false })
                     sites.forEach { s -> DropdownMenuItem({ Text(s.siteName) }, { siteId = s.id; open = false }) }

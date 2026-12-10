@@ -8,6 +8,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -157,7 +158,7 @@ fun MeasurementEditorScreen(onBack: () -> Unit, onSaved: () -> Unit, vm: Measure
             var open by remember { mutableStateOf(false) }
             ExposedDropdownMenuBox(open, { open = it }) {
                 OutlinedTextField(vm.selected()?.description ?: "", {}, readOnly = true, label = { Text("KPI") }, isError = vm.errors.containsKey(Field.KPI),
-                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(open) }, modifier = Modifier.menuAnchor().fillMaxWidth())
+                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(open) }, modifier = Modifier.menuAnchor(MenuAnchorType.PrimaryNotEditable).fillMaxWidth())
                 ExposedDropdownMenu(open, { open = false }) {
                     kpis.forEach { k -> DropdownMenuItem({ Text(k.description) }, { vm.selectKpi(k.id); open = false }) }
                 }
@@ -282,7 +283,7 @@ fun MeasurementDetailScreen(onBack: () -> Unit, vm: MeasurementDetailViewModel =
             }
             if (vm.role?.can(Permission.COMMENT) == true) item {
                 OutlinedTextField(text, { text = it }, label = { Text("Add comment") }, modifier = Modifier.fillMaxWidth(),
-                    trailingIcon = { IconButton({ vm.comment(text); text = "" }, enabled = text.isNotBlank()) { Icon(Icons.Default.Send, "Send") } })
+                    trailingIcon = { IconButton({ vm.comment(text); text = "" }, enabled = text.isNotBlank()) { Icon(Icons.AutoMirrored.Filled.Send, "Send") } })
             }
             if (vm.role?.can(Permission.VOID_MEASUREMENT) == true && !meas.voided) item {
                 TextButton({ voiding = true }) { Text("Void measurement", color = Red) }
