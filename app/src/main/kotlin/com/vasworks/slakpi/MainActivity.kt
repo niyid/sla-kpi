@@ -48,9 +48,13 @@ class MainActivity : FragmentActivity() {
 
         setContent {
             SlaKpiTheme {
-                Box(Modifier.fillMaxSize()) {
-                    AppNav()
-                    if (locked) LockScreen(::promptUnlock)
+                // Paint the themed background: without it the XML (always light) window background shows through
+                // and a dark-mode colour scheme renders light-on-light, unreadable.
+                androidx.compose.material3.Surface(Modifier.fillMaxSize(), color = androidx.compose.material3.MaterialTheme.colorScheme.background) {
+                    Box(Modifier.fillMaxSize()) {
+                        AppNav()
+                        if (locked) LockScreen(::promptUnlock)
+                    }
                 }
             }
         }
