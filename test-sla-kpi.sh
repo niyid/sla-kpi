@@ -3,14 +3,19 @@
 # writes and sync over HTTP, then tears everything down. Optionally installs the debug APK on a device/emulator.
 # Usage: ./test-sla-kpi.sh            # server smoke test
 #        ./test-sla-kpi.sh --install  # ...then adb install + launch the app
+#        PORT=8099 ./test-sla-kpi.sh  # use another port if 8080 is taken (the server is started with SERVER_PORT=$PORT)
 # Needs: PostgreSQL running locally, sudo access to the postgres user, curl, python3.
+#
+# Safety: nothing is stopped or dropped unless this script started/created it. If a check fails before that
+# (psql missing, port busy) it exits without touching other processes or databases and without asking for sudo.
 set -u
 cd "$(dirname "$0")"
 LOG=~/git/sla-kpi-test.log
-PORT=8080; BASE="http://localhost:$PORT"
+PORT="${PORT:-8080}"; BASE="http://localhost:$PORT"
+TRIES="${TRIES:-120}"            # health polls, 2 s apart (120 = 4 minutes)
 DB=slakpi_smoke; DBU=slakpi_smoke; DBPW="smoke-$(openssl rand -hex 8)"
 ADMIN_PW="smoke-admin-$(openssl rand -hex 4)"
-PASS=0; FAIL=0; SRV_PID=""
+PASS=0; FAIL=0; SRV_PID=""; DB_TOUCHED=0
 : > "$LOG"
 
 ok()   { echo "  PASS  $1" | tee -a "$LOG"; PASS=$((PASS+1)); }
@@ -21,16 +26,28 @@ print(d)' "$1" 2>/dev/null; }
 code() { curl -s -o /tmp/smoke.body -w '%{http_code}' "$@"; }
 
 cleanup() {
-  [ -n "$SRV_PID" ] && kill "$SRV_PID" 2>/dev/null && sleep 2
-  pkill -f "slakpi.server" 2>/dev/null
-  sudo -u postgres psql -qc "DROP DATABASE IF EXISTS $DB" -c "DROP ROLE IF EXISTS $DBU" >>"$LOG" 2>&1
+  if [ -n "$SRV_PID" ]; then
+    # the server runs in its own process group (setsid below): stop that whole group, and nothing else
+    kill -- "-$SRV_PID" 2>/dev/null
+    sleep 2
+    kill -9 -- "-$SRV_PID" 2>/dev/null
+  fi
+  if [ "$DB_TOUCHED" -eq 1 ]; then
+    sudo -u postgres psql -qc "DROP DATABASE IF EXISTS $DB" -c "DROP ROLE IF EXISTS $DBU" >>"$LOG" 2>&1
+  fi
 }
+
+# --- checks that must not trigger any cleanup -----------------------------------------------------------------
+command -v psql >/dev/null || { echo "psql not found: sudo apt install postgresql"; exit 2; }
+if ss -ltn 2>/dev/null | grep -q ":$PORT "; then
+  echo "Port $PORT is already in use by another program (nothing was stopped or changed)."
+  echo "See what it is:  ss -ltnp | grep ':$PORT '    Or use another port:  PORT=8099 $0"
+  exit 2
+fi
 trap cleanup EXIT
 
-command -v psql >/dev/null || { echo "psql not found: sudo apt install postgresql"; exit 2; }
-ss -ltn 2>/dev/null | grep -q ":$PORT " && { echo "Port $PORT already in use; stop the other server first."; exit 2; }
-
 echo "== database ==" | tee -a "$LOG"
+DB_TOUCHED=1
 sudo -u postgres psql -qc "DROP DATABASE IF EXISTS $DB" -c "DROP ROLE IF EXISTS $DBU" \
   -c "CREATE ROLE $DBU LOGIN PASSWORD '$DBPW'" -c "CREATE DATABASE $DB OWNER $DBU" >>"$LOG" 2>&1 \
   && ok "throwaway database created" || { bad "database setup" "see $LOG"; exit 1; }
@@ -38,14 +55,15 @@ sudo -u postgres psql -qc "DROP DATABASE IF EXISTS $DB" -c "DROP ROLE IF EXISTS 
 echo "== server ==" | tee -a "$LOG"
 export SLAKPI_DB_URL="jdbc:postgresql://localhost:5432/$DB" SLAKPI_DB_USER="$DBU" SLAKPI_DB_PASSWORD="$DBPW"
 export SLAKPI_JWT_SECRET="$(openssl rand -base64 48)" SLAKPI_BOOTSTRAP_ADMIN_PASSWORD="$ADMIN_PW"
-./gradlew :server:bootRun >>"$LOG" 2>&1 &
+export SERVER_PORT="$PORT"
+setsid ./gradlew :server:bootRun >>"$LOG" 2>&1 &
 SRV_PID=$!
-for i in $(seq 1 120); do
+for i in $(seq 1 "$TRIES"); do
   [ "$(code $BASE/actuator/health)" = "200" ] && break
   kill -0 "$SRV_PID" 2>/dev/null || { bad "server start" "process exited; see $LOG"; exit 1; }
   sleep 2
 done
-grep -q '"status":"UP"' /tmp/smoke.body && ok "health UP (Flyway migrations applied)" || { bad "health" "server did not come up in 4 min"; exit 1; }
+grep -q '"status":"UP"' /tmp/smoke.body && ok "health UP (Flyway migrations applied)" || { bad "health" "server did not come up in $((TRIES*2)) s"; exit 1; }
 
 echo "== auth ==" | tee -a "$LOG"
 [ "$(code $BASE/api/v1/sync/changes)" = "401" ] && ok "unauthenticated request rejected (401)" || bad "unauthenticated" "$(cat /tmp/smoke.body)"
